@@ -349,7 +349,7 @@ Decisions
 
 .. code::
 
-    type Decision (A: Prop) :=
+    type Decision (A: Prop): Any :=
         true:  A     -> _
         false: Not A -> _
 
@@ -358,7 +358,7 @@ Decisions
             -- Type of a decider for a predicate
         all x: Decision (P x)
 
-    Decider {A B: Any} (R: A -> B -> Prop) :=
+    Decider {A B: Any} (R: A -> B -> Prop): Any :=
             -- Type of a decider of a relation
         all x y: Decision (R x y)
 
@@ -368,7 +368,7 @@ equal. I.e. the type has a decider for equality.
 
 .. code::
 
-    abstract type Decidable (A: Any) :=
+    abstract type Decidable (A: Any): Any :=
         (=): Decider ((=) {A})
 
 
@@ -377,7 +377,7 @@ be possible to compare the two objects.
 
 .. code::
 
-    type Comparison {A: Any} (R: A -> A -> Prop) (x y: A) :=
+    type Comparison {A: Any} (R: A -> A -> Prop) (x y: A): Any :=
         lt:  R x y -> Not R y x -> _
         eqv: R x y -> R y x     -> _
         gt:  R y x -> Not R x y -> _
@@ -387,7 +387,7 @@ be possible to compare the two objects.
         all x y -> Comparison R x y
 
 
-    abstract type Comparable {A: Any} (R: A -> A -> Prop) :=
+    abstract type Comparable {A: Any} (R: A -> A -> Prop): Any :=
         compare: Comparer R
 
 
@@ -404,3 +404,21 @@ object.
 
     type Refine {A: Any} (P: A -> Prop): Any :=
         (,) {w}: P w -> Refine
+
+
+
+Accessibility
+================================================================================
+
+If there is an endorelation of the form ``R: A -> A -> Prop`` for some type
+``A``, then an element ``x`` is accessible in the relation ``R`` if all
+predecessors of ``x`` i.e. all ``y`` with ``R y x`` are accessible as well.
+
+The most basic accessible elements of a relation are the elements which have no
+predecessors. If all elements of a relation have predecessors, then no elements
+are accessible.
+
+.. code::
+
+    type Accessible {A: Any} (R: A -> A -> Prop): A -> Prop :=
+        access {x}: (all {y}: R y x -> _ y) -> _ x
