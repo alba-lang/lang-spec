@@ -236,3 +236,103 @@ Projection for ``F`` fails because of different head terms. Immitation yields
     -- result for F
 
     F x := (=) {A} x c  -- after beta reduction
+
+
+
+Example: (a + b) + c = (b + a) + c
+================================================================================
+
+We want to prove the theorem
+
+.. code::
+
+    flip-first (a b c: Nat): (a + b) + c = (b + a) + c
+    :=
+        congruence flip-plus
+
+    -- by using
+
+    flip-plus {x y: Nat}: x + y = y + x
+
+    congruence {A B: Any} {x y: A} {f: A -> B}: x = y -> f x = f y
+
+
+    -- with implicits
+
+    flip-first {a b c: Nat}: (a + b) + c = (b + a) + c
+    :=
+        congruence
+            {A} {B} {X} {Y} {F}
+            (flip-plus {X1} {Y1}
+                :   (=) {Nat} (X1 + Y1) (Y1 + X1)
+                <=  (=) {A}   X         Y
+            )
+        :    (=) {B}   (F X)         (F Y)
+        <=   (=) {Nat} ((a + b) + c) ((b + a) + c)
+
+We get the constraints
+
+.. code::
+
+    A    ~    Nat
+    X    ~    X1 + Y1
+    Y    ~    Y1 + X1
+
+    B            ~  Nat
+    F (X1 + Y1)  ~  (a + b) + c
+    F (Y1 + X1)  ~  (b + a) + c
+
+
+Projection fails because it generates the contradictory constraints ``X1 ~ a + b``, ``Y1 ~
+c``, ``c ~ (b + a)``  and ``(a + b) ~  c``.
+
+Imitation ``F X := F1 X + F2 X`` results in
+
+.. code::
+
+    F1 (X1 + Y1)  ~ a + b
+    F1 (Y1 + X1)  ~ b + a
+
+    F2 (X1 + Y1)  ~ c
+    F2 (Y1 + X1)  ~ c
+
+Imitation ``F1 X := F11 X + F12 X`` leads to the constraints
+
+.. code::
+
+    F11 (X1 + Y1) ~ a
+    F11 (Y1 + X1) ~ b
+    F12 (X1 + Y1) ~ b
+    F12 (Y1 + X1) ~ a
+
+where both projection and imitation lead to inconsistent constraints because of
+different rigid head terms.
+
+Projection ``F1 X := X`` leads to the constraints
+
+.. code::
+
+    X1 + Y1  ~  a + b
+    Y1 + X1  ~  b + a
+
+which succeeds with ``X1 := a`` and ``Y1 := b``.
+
+On ``F2`` projection fails and imitation ``F2 X := c`` succeeds. So we get the
+final solution
+
+.. code::
+
+    X1 := a
+    Y1 := b
+
+    F x := (\x := x) x + (\x := c) x
+           x + c
+
+    flip-first {a b c: Nat}: (a + b) + c = (b + a) + c
+    :=
+        congruence
+            {Nat} {Nat}
+            {a + b}
+            {b + a}
+            {\x := x + c}
+            (flip-plus {a} {b})
