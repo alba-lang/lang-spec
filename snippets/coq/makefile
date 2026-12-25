@@ -1,2 +1,2 @@
 %.vo: %.v
-	coqc $<
+	rocq c $<

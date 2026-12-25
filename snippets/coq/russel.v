@@ -1,7 +1,5 @@
-(* Compiles with "rocq c -type-in-type russel.v",
-
-   otherwise we get a universe inconsistency.
-*)
+(* Disable universe checking so that Type : Type *)
+Unset Universe Checking.
 
 Inductive RSet@{i} : Type@{i} :=
     ens_intro : forall A : Type@{i}, (A -> RSet) -> RSet.
