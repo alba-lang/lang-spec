@@ -335,9 +335,124 @@ Without universe consistency it is possible to encode Russel's paradox.
 
 .. code ::
 
-    type RSet {i: Uni}: Any i :=
-        rset {A: Any i}: (A -> RSet) -> RSet
+    type USet {i: Uni}: Any i :=
+        uset {A: Any i}: (A -> USet) -> USet
 
-An object of type ``RSet`` lives in a universe at level ``i``, however it contains
-an object ``A`` living in a universe at level ``i + 1``. I.e. the type ``RSet``
-is not universe consistent.
+An object of type ``USet`` lives in a universe at level ``i``, however it contains
+an object ``A`` living in a universe at level ``i + 1``. I.e. **the type ``USet``
+is not universe consistent**.
+
+An element of ``USet`` can be constructed by giving
+an arbitrary type ``A`` and a function mapping an element of that type into an
+element of ``USet``.
+
+First we need the helper type ``Sigma`` and the function ``first``.
+
+.. code ::
+
+    type Sigma {A: Any} (P: A -> Prop): Any :=
+        (,) a: P a -> _
+
+    first {A: Any} {P: A -> Prop}: Sigma P -> A
+    := case
+        (a, _) := a
+
+i.e. an element of type ``Sigma P`` is an element ``a`` of the type ``A`` together
+with a proof that the predicate ``P a`` is satisfied. The function ``first`` can
+be used to project the pair onto its first element.
+
+Now we assume that
+
+.. code ::
+
+    type USet: Any :=
+        uset {A: Any}: (A -> USet) -> Uset
+
+were consistent and derive Russel's paradox. Russels set ``R`` is a set which
+contains all sets which do not contain themselves. If ``R`` is in ``R`` then by
+definition ``R`` cannot be in ``R``. If ``R`` is not in ``R`` then by definition
+``R`` is in ``R``. I.e. the set ``R`` leads to a paradox.
+
+.. code ::
+
+    mem: USet -> USet -> Any
+    := case
+        x (uset {A} f) := Sigma {A} (\ a := x = f a)
+
+If we have two elements ``u v: USet`` then ``mem u v`` is a sigma type i.e.
+``p: mem u v`` is a pair where the first element is an element ``a`` of type
+``A`` from which ``v`` has been constructed by ``uset {A} f`` and the second
+element of a proof of ``u = f a``.
+
+Now we can define Russel's set
+
+.. code ::
+
+    russel: USet :=
+        uset
+            {Sigma {USet} (\ (x: USet) := mem x x -> False}
+            first
+
+    In-russel (x: USet): Any :=
+        mem x Russel
+
+
+    In-russel u
+    ~> mem u Russel
+    ~> mem u (uset {Sigma {USet} (\ x := mem x x -> False)} first)
+    ~> Sigma {Sigma {USet} (\ x := mem x x -> False)} (\ p := u = first p)
+
+
+An inhabitant of ``In-russel u`` has the form ``((v,not-mem-vv), u-eq-v)`` i.e.
+it is a pair where the first element is pair ``(v, not-mem-vv)`` with an element
+``v`` of type ``USet`` and a proof that ``v`` is not a member of ``v`` and the
+second element is a proof of ``u = v``.
+
+We can ask if the russel set is contained in itself i.e. if ``In-russel russel``
+or ``mem russel russel`` has an inhabitant.
+
+First we prove the contrary i.e. we find an inhabitant of ``In-russel russel ->
+False`` i.e. an inhabitant of ``mem russel russel -> False``.
+
+
+.. code ::
+
+    russel-notin-russel: In-russel russel -> False
+    := case
+        (mem-russel-russel := ((v, not-mem-vv), russel-eq-v))
+        :=
+                -- mem-russel-russel: mem russel russel
+            not-mem-vv (cast russel-eq-v mem-russel-russel: mem v v)
+
+In the proof we assume an inhabitant ``mem-russel-russel`` of ``In-russel
+russel`` and by pattern matching we uncover the construction ``(v, not-mem-vv),
+russel-eq-v)`` of the inhabitant `mem-russel-russel``.
+
+We can use ``not-mem-vv`` to generate the contradiction by feeding it with an
+argument of type ``mem v v``. We know that ``mem-russel-russel: mem russel
+russel`` and ``russel-eq-v: russel = v``. By using the equality and a type cast
+we get the needed argument.
+
+
+In order to derive the paradox we need a proof of ``In-russel russel`` or ``mem
+russel russel``. We just need a nested pair of the form ``((v, not-mem-vv),
+russel-eq-v)`` by using ``russel`` as ``v`` and the previous proof this is a
+triviality.
+
+.. code ::
+
+
+    russel-in-russel: In-russel russel
+        -- find an inhabitant of
+        -- Sigma
+            {Sigma {USet} (\ x := mem x x -> False}
+            (\ p := russel = first p)
+    :=
+        ((russel, russel-notin-russel), refl)
+
+Now the paradox is complete.
+
+.. code ::
+
+    paradox: False :=
+        russel-notin-russel russel-in-russel
